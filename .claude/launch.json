@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mojimon",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8791", "--directory", "C:/Users/pc/OneDrive/Desktop/cluod_cwd/mojimon"],
+      "port": 8791
+    }
+  ]
+}
