@@ -1,7 +1,7 @@
 /* ================= ほぞん(localStorage) ================= */
 const KEY='mojimons.v3';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
-const DEF=()=>({owned:[0,1,2,3,5,10],best:{},p:0,hist:[],daily:null,wallet:{coin:0,egg:0,pt:0},exp:0,mon:{},stats:{hi95:0,claims:0},secret:{unlocked:false,pending:false},lastScore:null,seen:false,set:{bgm:false,sfx:true,short:false,shake:true}});
+const DEF=()=>({owned:[0,1,2,3,5,10],best:{},p:0,hist:[],daily:null,wallet:{coin:0,egg:0,pt:0},exp:0,mon:{},stats:{hi95:0,claims:0},secret:{unlocked:false,pending:false},lastScore:null,seen:false,set:{bgm:false,sfx:true,short:false,shake:true},mv:{},items:{nomi:1,sho:1,shizuku:1}});
 const STORE_OK=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return true}catch(e){return false}})();
 const D0=load(),D=Object.assign(DEF(),D0);D.set=Object.assign(DEF().set,D0.set||{});D.stats=Object.assign(DEF().stats,D0.stats||{});D.secret=Object.assign(DEF().secret,D0.secret||{});
 /* ⑩ ほぞんデータの けんしょう(こわれた データでも とまらない) */
@@ -15,12 +15,13 @@ const D0=load(),D=Object.assign(DEF(),D0);D.set=Object.assign(DEF().set,D0.set||
   if(typeof d.wallet!=='object'||!d.wallet)d.wallet=DEF().wallet;d.wallet=Object.assign(DEF().wallet,d.wallet);
   if(!num(d.exp))d.exp=0;if(!d.daily||typeof d.daily!=='object'||!Array.isArray(d.daily.ms))d.daily=null;
   if(d.lastScore!=null&&!num(d.lastScore))d.lastScore=null;
+  sanitizeMv(d);   // わざ・アイテム（ふるい セーブには ないので あとで ちゅうせん）
 })(D);
 const S={owned:new Set(D.owned),best:D.best,p:D.p,e:6,php:0,ehp:0,pmax:1,emax:1,pl:1,el:1,pw:1,pp:[0,0,0],rv:{p:false,e:false},busy:false,done:false,ev:null,
-  hist:D.hist,daily:D.daily,wallet:D.wallet,exp:D.exp,mon:D.mon,stats:D.stats,secret:D.secret,lastScore:D.lastScore,seen:D.seen,set:D.set,cat:'hira',ch:'あ',lt:'mission'};
-function save(){try{localStorage.setItem(KEY,JSON.stringify({owned:[...S.owned],best:S.best,p:S.p,hist:S.hist,daily:S.daily,wallet:S.wallet,exp:S.exp,mon:S.mon,stats:S.stats,secret:S.secret,lastScore:S.lastScore,seen:S.seen,set:S.set}))}catch(e){}}
+  hist:D.hist,daily:D.daily,wallet:D.wallet,exp:D.exp,mon:D.mon,stats:D.stats,secret:D.secret,lastScore:D.lastScore,seen:D.seen,set:D.set,mv:D.mv,items:D.items,cat:'hira',ch:'あ',lt:'mission'};
+function save(){syncMoves();try{localStorage.setItem(KEY,JSON.stringify({owned:[...S.owned],best:S.best,p:S.p,hist:S.hist,daily:S.daily,wallet:S.wallet,exp:S.exp,mon:S.mon,stats:S.stats,secret:S.secret,lastScore:S.lastScore,seen:S.seen,set:S.set,mv:S.mv,items:S.items}))}catch(e){}}
 window.addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
-function resetAll(){try{localStorage.removeItem(KEY)}catch(e){}const d=DEF();Object.assign(S,{owned:new Set(d.owned),best:d.best,p:d.p,hist:d.hist,daily:null,wallet:d.wallet,exp:0,mon:d.mon,stats:d.stats,secret:d.secret,lastScore:null,seen:false,set:d.set,ev:null});ensureDaily();save();applySet()}
+function resetAll(){try{localStorage.removeItem(KEY)}catch(e){}const d=DEF();Object.assign(S,{owned:new Set(d.owned),best:d.best,p:d.p,hist:d.hist,daily:null,wallet:d.wallet,exp:0,mon:d.mon,stats:d.stats,secret:d.secret,lastScore:null,seen:false,set:d.set,mv:{},items:d.items,ev:null});ensureDaily();save();applySet()}
 
 /* ===== モンスターのつよさ・せいちょう ===== */
 const hpOf=(i,l)=>30+12*(i+1)+5*(l-1),atOf=(i,l)=>4+3*(i+1)+2*(l-1);   // ランクの つよさ + せいちょう(Lvごとに HP+5 / こうげき+2)
@@ -28,7 +29,7 @@ const lvOf=i=>(S.mon[i]&&S.mon[i].lv)||1,xpOf=i=>(S.mon[i]&&S.mon[i].xp)||0,need
 const enemyLv=e=>e===25?30:1+Math.floor(e/3);
 function giveExp(i,amt){   // けいけんち かくとく → レベルアップの リストを かえす
   const m=S.mon[i]||(S.mon[i]={lv:1,xp:0}),ups=[];m.xp+=amt;
-  while(m.lv<LVMAX&&m.xp>=need(m.lv)){m.xp-=need(m.lv);m.lv++;const k=LVL.indexOf(m.lv);ups.push({lv:m.lv,hp:5,atk:2,skill:k>0?SK[i][k]:null})}
+  while(m.lv<LVMAX&&m.xp>=need(m.lv)){m.xp-=need(m.lv);m.lv++;const k=LVL.indexOf(m.lv);ups.push({lv:m.lv,hp:5,atk:2,skill:k>0?MOVES[ensureMv(i).eq[k]].name:null})}
   if(m.lv>=LVMAX)m.xp=0;save();return ups;
 }
 /* ===== ④ オルジア かいほうシステム ===== */
@@ -219,23 +220,23 @@ $('#bdex').onclick=()=>{closeBirth();go('dex')};
 /* ================= ずかん ================= */
 /* ぞくせいの あいしょう表（ずかんの いちばん うえ） */
 function elChart(){
-  const c=k=>'<span class="elt" style="background:'+EL[k][2]+'">'+EL[k][0]+'</span>';
+  const c=k=>elBadge(k);
   return '<details class="elc"><summary>ぞくせいの あいしょう</summary>'
-   +'<div class="elr">'+['fire','wood','thunder','water','fire'].map(c).join('<i>▶</i>')+'</div>'
-   +'<div class="elr">'+c('light')+'<i>◀▶</i>'+c('dark')+'</div>'
-   +'<p>▶の さきの あいてに つよい！ ダメージ '+ELX.strong+'ばい（ぎゃくだと '+ELX.weak+'ばい）</p></details>'}
+   +'<div class="elr">'+['fire','wood','water','fire'].map(c).join('<i>▶</i>')+'</div>'
+   +'<div class="elr">'+c('thunder')+'<i>▶</i>'+c('water')+'<span class="sp2"></span>'+c('light')+'<i>◀▶</i>'+c('dark')+'</div>'
+   +'<p>▶の さきの あいてに つよい！ ダメージ '+ELX.strong+'ばい（ぎゃくだと '+ELX.weak+'ばい）<br>わざと モンスターの ぞくせいが おなじだと「属性一致」で '+STAB+'ばい！</p></details>'}
 function dex(){$('#dc').textContent=S.owned.size+' / '+N.length;let h=elChart();T.forEach((t,k)=>{h+='<div class="tier" style="background:'+t[2]+'"><div class="th" style="background:'+t[1]+'"><span>'+t[0]+' '+'★'.repeat(Math.min(5,k+1))+'</span><span>'+t[3]+'</span></div><div class="g">';for(let i=k*5;i<Math.min(k*5+5,N.length);i++){const o=S.owned.has(i);h+='<button class="c'+(o?'':' lock')+'" data-i="'+i+'" style="background:#ffffffb0" aria-label="'+(i+1)+' '+(o?N[i]:'まだ であっていない')+'"><img src="'+IMG[i]+'" alt="">'+(o?elTag(i):'')+(i+1)+'</button>'}h+='</div></div>'});$('#dl').innerHTML=h}
 function sheet(i){
   const o=S.owned.has(i),t=T[ti(i)],d=DEX[i],ab=AB_T[AB[i]],lv=lvOf(i),s=$('#sheet');s.classList.add('on');
   let h='<button class="sx" id="sx" aria-label="とじる">×</button>'
-   +'<div class="sh1"><img src="'+IMG[i]+'" alt="" style="background:'+t[2]+(o?'':';filter:brightness(0);opacity:.3')+'"><div style="flex:1"><div style="font-weight:900;font-size:22px;color:var(--brown)">'+(o?N[i]:'？？？？')+'</div><div style="font-size:13px;font-weight:700;margin:2px 0">'+badge(i)+'</div><div style="font-size:12px;font-weight:700">No.'+(i+1)+(S.best[i]!=null?' ／ さいこうスコア '+S.best[i]:'')+'</div></div></div>';
+   +'<div class="sh1"><img src="'+IMG[i]+'" alt="" style="background:'+t[2]+(o?'':';filter:brightness(0);opacity:.3')+'"><div style="flex:1"><div style="font-weight:900;font-size:22px;color:var(--brown)">'+(o?N[i]:'？？？？')+'</div><div class="sbg">'+badge(i)+'</div><div style="font-size:12px;font-weight:700">No.'+(i+1)+(S.best[i]!=null?' ／ さいこうスコア '+S.best[i]:'')+'</div></div></div>';
   if(o){
     h+='<div class="sst"><span>HP<b>'+hpOf(i,lv)+'</b></span><span>こうげき<b>'+atOf(i,lv)+'</b></span><span>ランク<b style="font-size:14px;color:'+t[1]+'">'+t[0]+'</b></span></div>'
      +'<div class="xpbox sxp"><div class="xpl"><b>Lv.'+lv+'</b><span>'+(lv>=LVMAX?'MAX':xpOf(i)+' / '+need(lv)+' EXP')+'</span></div><div class="bar"><i style="width:'+(lv>=LVMAX?100:xpOf(i)/need(lv)*100)+'%;background:#3E8BD0"></i></div></div>'
      +'<p class="sdesc">'+d[0]+'</p>'
-     +(()=>{const k=ELM[i],e=EL[k],nm=x=>EL[x][0]+'（'+EL[x][1]+'）',mutual=ELS[ELS[k]]===k;return '<div class="sel" style="background:'+e[3]+'"><b style="color:'+e[2]+'">'+e[0]+'ぞくせい（'+e[1]+'）</b>'+(mutual?nm(ELS[k])+'と おたがいに つよい！（あたえる ダメージも うける ダメージも '+ELX.strong+'ばい）':'とくい：'+nm(ELS[k])+'　にがて：'+elWeak(k).map(nm).join('・'))+'</div>'})()
+     +(()=>{const k=ELM[i],e=EL[k],nm=x=>EL[x][0]+'（'+EL[x][1]+'）',st=ELS[k],wk=elWeak(k),mutual=st.length===1&&wk.length===1&&st[0]===wk[0];return '<div class="sel" style="background:'+e[3]+'"><b style="color:'+e[2]+'">'+e[0]+'ぞくせい（'+e[1]+'）</b>'+(mutual?nm(st[0])+'と おたがいに つよい！（あたえる ダメージも うける ダメージも '+ELX.strong+'ばい）':'とくい：'+(st.map(nm).join('・')||'なし')+'　にがて：'+(wk.map(nm).join('・')||'なし'))+'</div>'})()
      +'<div class="sab"><b>とくせい「'+ab[0]+'」</b>'+ab[1]+'</div>'
-     +'<div class="ssk"><b>おぼえる わざ</b>'+SK[i].map((n,k)=>'<span class="'+(lv>=LVL[k]?'on':'')+'">Lv.'+LVL[k]+' '+n+(k?' ×'+SKP[k]:'')+'</span>').join('')+'</div>';
+     +movesSheetHTML(i);   // わざ（moves.js）
   }else if(i===25){
     h+='<p class="sdesc"><b>うらボス「オルジア」</b><br>ひみつの じょうけんを ぜんぶ みたすと、めざめるよ！<br>'+secretConds().map(c=>(c.ok?'✔ ':'・ ')+c.t+'（'+c.v+'）').join('<br>')+(S.secret.unlocked?'<br><b>めざめた！ ぼうけんの マップで たたかおう！</b>':'')+'</p>';
   }else h+='<p class="sdesc">まだ であって いないよ。すきな もじを かくと あえるかも！（'+(i*4)+'〜'+(i*4+3)+'てん）</p>';
@@ -312,7 +313,7 @@ async function powerBanner(){
   await W(2500);o.hidden=true;
 }
 async function fight(e){
-  S.e=e;S.el=enemyLv(e);S.pl=lvOf(S.p);S.pmax=hpOf(S.p,S.pl);S.emax=hpOf(e,S.el);S.php=S.pmax;S.ehp=S.emax;S.pw=powerOf(S.lastScore);S.pp=[0,USES[1],USES[2]];S.rv={p:false,e:false};
+  S.e=e;S.el=enemyLv(e);S.pl=lvOf(S.p);S.pmax=hpOf(S.p,S.pl);S.emax=hpOf(e,S.el);S.php=S.pmax;S.ehp=S.emax;S.pw=powerOf(S.lastScore);S.pp=[0,1,2].map(k=>battleMove('p',k).uses);S.rv={p:false,e:false};
   S.busy=true;S.done=false;resetBattle();
   $('#eimg').src=IMG[e];$('#pimg').src=IMG[S.p];$('#en').innerHTML=elTag(e)+N[e];$('#el').textContent='Lv.'+S.el;$('#pn').innerHTML=elTag(S.p)+N[S.p];$('#pl').textContent='Lv.'+S.pl;upd();say('');
   go('battle');$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='enemy'));
@@ -323,7 +324,7 @@ async function fight(e){
 }
 /* ⑥⑧ とくせい・わざ */
 function pickEnemySkill(){const l=S.el,r=Math.random();if(l<5)return 0;if(l<10)return r<.7?0:1;return r<.5?0:r<.8?1:2}
-function renderSkills(){$('#skills').innerHTML=SK[S.p].map((n,k)=>{const ok=S.pl>=LVL[k],dis=!ok||(k&&S.pp[k]<=0);return '<button class="sk'+(ok?'':' lock')+'" data-sk="'+k+'" '+(dis?'disabled':'')+'><b>'+n+'</b><span>'+(ok?'いりょく ×'+SKP[k]+(k?'　のこり '+S.pp[k]:''):'Lv.'+LVL[k]+'で おぼえる')+'</span></button>'}).join('')}
+function renderSkills(){$('#skills').innerHTML=[0,1,2].map(k=>{const mv=battleMove('p',k),ok=S.pl>=LVL[k],dis=!ok||(!mv.normal&&S.pp[k]<=0),st=mv.el===ELM[S.p],em=elMul(mv.el,ELM[S.e]);return '<button class="sk'+(ok?'':' lock')+'" data-sk="'+k+'" '+(dis?'disabled':'')+'><b>'+elBadge(mv.el)+mv.name+'</b><span>'+(ok?'いりょく ×'+mv.pow+(st?'・属性一致':'')+(em>1?'・ばつぐん':em<1?'・いまひとつ':'')+(mv.normal?'':'　のこり '+S.pp[k]):'Lv.'+LVL[k]+'で つかえる')+'</span></button>'}).join('')}
 /* ⑨ がくしゅうバトル(ていかくりつ) */
 function maybeQuiz(){return new Promise(res=>{
   if(Math.random()>=.15&&!(window.DBG&&DBG.on&&DBG.flags.quiz)){res(1);return}   // DBG: クイズを かならず だす
@@ -342,13 +343,17 @@ async function attack(side,k,bonus){
   const pl=side==='p',iA=pl?S.p:S.e,iF=pl?S.e:S.p,lvA=pl?S.pl:S.el,aA=AB[iA],aF=AB[iF],A=$(pl?'#pm':'#em'),F=$(pl?'#em':'#pm'),ar=arena(),L=$('#afx'),nm=N[iA];
   const r=Math.random(),missP=.05+(aF==='dodge'?.15:0),critP=.10+(aA==='crit'?.15:0);let kind=r<missP?'miss':r<missP+critP?'crit':'hit';
   if(window.DBG&&DBG.on)kind=DBG.kind(pl,kind);   // DBG: ミスなし など
-  say(nm+'の '+SK[iA][k]+'！');A.classList.add(pl?'lunge-p':'lunge-e');await W(270);
+  const mv=battleMove(side,k);say(nm+'の '+mv.name+'！');A.classList.add(pl?'lunge-p':'lunge-e');await W(270);
   const[x,y]=ctr(F);
   if(kind==='miss'){Snd.sfx('miss');F.classList.add(pl?'dodge-e':'dodge-p');fx.dmg(L,x,y-30,'ミス！','miss');A.classList.add('tilt');say('ミス！ こうげきが あたらなかった…')}
   else{
-    const em=elMul(ELM[iA],ELM[iF]);   // ぞくせいの あいしょう
-    let atk=atOf(iA,lvA)*(pl?S.pw:1)*SKP[k]*(bonus||1)*(aA==='atk'?1.1:1)*em;
-    let d=Math.max(3,Math.round(atk*(0.8+Math.random()*0.4)));if(kind==='crit')d=Math.round(d*1.8);if(aF==='guard')d=Math.max(2,Math.round(d*.8));
+    const st=mv.el===ELM[iA],em=elMul(mv.el,ELM[iF]);
+    let atk=atOf(iA,lvA)*mv.pow*(aA==='atk'?1.1:1)*(0.8+Math.random()*0.4);   // ① きほんいりょく（わざ・とくせい・ぶれ）
+    if(st)atk*=STAB;                                                          // ② 属性一致 ×1.2
+    atk*=em;                                                                  // ③ 属性相性 ×1.5 / ×0.7
+    if(pl)atk*=S.pw*(bonus||1);                                               // ④ ことばパワー（クイズの ボーナスも ここ）
+    let d=Math.max(3,Math.round(atk));if(kind==='crit')d=Math.round(d*1.8);  // ⑤ クリティカル
+    if(aF==='guard')d=Math.max(2,Math.round(d*.8));                          // （ぼうぎょがわの とくせい）
     if(window.DBG&&DBG.on)d=DBG.dmg(pl,d);   // DBG: いちげき / むてき
     fx.shock(L,x,y,pl?'#FFB347':'#B58CE8');fx.kira(L,x,y,6+k*4);if(k)fx.shock(L,x,y,k>1?'#FF5A4F':'#FFD54A');
     if(kind==='crit'){Snd.sfx('crit');fx.flash(L,'#FFF3B0');fx.shake(ar);fx.shock(L,x,y,'#FF5A4F');fx.el(L,'ctext',null,null,'クリティカル！',1200)}else Snd.sfx('hit');
@@ -356,8 +361,9 @@ async function attack(side,k,bonus){
     if(pl)S.ehp=Math.max(0,S.ehp-d);else S.php=Math.max(0,S.php-d);
     let rev=false;const dead=pl?S.ehp<=0:S.php<=0,key=pl?'e':'p';
     if(dead&&aF==='revive'&&!S.rv[key]){S.rv[key]=true;rev=true;if(pl)S.ehp=Math.ceil(S.emax*.5);else S.php=Math.ceil(S.pmax*.5)}
-    if(em!==1)fx.el(L,'eltx '+(em>1?'up':'dn'),x,y-78,em>1?'じゃくてん！':'あまり きかない…',1200);
-    upd();say(nm+'の '+SK[iA][k]+'！ '+(kind==='crit'?'クリティカル！ ':'')+(em>1?'じゃくてんを ついた！ ':em<1?'あまり きいていない… ':'')+d+'ダメージ！');
+    if(st)fx.el(L,'eltx stab',x,y-104,'属性一致！',1200);
+    if(em!==1)fx.el(L,'eltx '+(em>1?'up':'dn'),x,y-78,em>1?'ばつぐんだ！':'いまひとつ…',1200);
+    upd();say(nm+'の '+mv.name+'！ '+(st?'属性一致！ ':'')+(em>1?'ばつぐんだ！ ':em<1?'いまひとつ… ':'')+(kind==='crit'?'クリティカル！ ':'')+d+'ダメージ！');
     if(rev){await W(500);fx.dmg(L,x,y-30,'ふっかつ！','heal');fx.kira(L,x,y,12);say(N[iF]+'は ふっかつのひかりで ふっかつした！')}
   }
   await W(340);A.classList.remove(pl?'lunge-p':'lunge-e');await W(560);
@@ -397,7 +403,7 @@ async function lose(){
   S.done=true;S.busy=false;$('#atk').textContent='もどる';$('#run').disabled=true;$('#wz').disabled=true;
 }
 async function playerTurn(k){
-  if(S.busy||S.done)return;S.busy=true;$('#skills').hidden=true;if(k)S.pp[k]--;
+  if(S.busy||S.done)return;S.busy=true;$('#skills').hidden=true;if(k&&!battleMove('p',k).normal)S.pp[k]--;
   const bonus=await maybeQuiz();
   await attack('p',k,bonus);if(S.ehp<=0){await win();return}
   await W(200);await attack('e',pickEnemySkill(),1);if(S.php<=0){await lose();return}
@@ -429,5 +435,5 @@ document.addEventListener('click',e=>{
   if(e.target.id==='clr'){if(e.target.dataset.s){S.hist=[];save();renderLog()}else{e.target.dataset.s=1;e.target.textContent='ほんとうに けす？ もういちど おしてね'}}
 });
 document.addEventListener('pointerdown',()=>{if(S.set.bgm&&!Snd.t)Snd.bgm(true)},{once:true});
-ensureDaily();applySet();renderChars();map();home();
+syncMoves();ensureDaily();applySet();renderChars();map();home();save();
 if(!S.seen)showAbout();

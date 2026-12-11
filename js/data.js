@@ -75,11 +75,16 @@ const scoreStars=s=>{const n=Math.min(5,1+Math.floor(s/24));return '★'.repeat(
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ===== ぞくせい（火・水・雷・木・光・闇） =====
-   EL  : ぞくせいの データ [かんじ, よみ, いろ, うすいいろ]
+   EL  : ぞくせいの データ（ならびは したの EL の コメント）
    ELM : モンスターごとの ぞくせい（No.1 から じゅんばん。N と おなじ ならび）
-   ELS : つよい あいて（火→木→雷→水→火 の まわりっこ ＋ 光と闇は おたがいに つよい） */
-const EL={fire:['火','ひ','#E8552E','#FCE0D6'],water:['水','みず','#2F86D6','#D8EAF8'],thunder:['雷','かみなり','#D9A400','#FBF0C4'],
-  wood:['木','き','#3E9A4C','#DCEFD8'],light:['光','ひかり','#E2A91B','#FFF6D6'],dark:['闇','やみ','#6B4BA8','#E6DDF4']};
+   ELS : つよい あいての リスト（火→木 / 木→水 / 水→火 / 雷→水 / 光→闇 / 闇→光） */
+const EL={   // [かんじ, よみ, もじいろ(こい), うすいいろ(はいけい), マークのいろ, マークのもじいろ]
+  fire:['火','ひ','#A82E0B','#FCE0D6','#C93A12','#fff'],
+  water:['水','みず','#185A9C','#D8EAF8','#1F6CB8','#fff'],
+  thunder:['雷','かみなり','#7A5C00','#FBF0C4','#FFD22E','#3A2A00'],
+  wood:['木','き','#256A30','#DCEFD8','#2E7D3A','#fff'],
+  light:['光','ひかり','#8A5A00','#FFF6D6','#FFF2B8','#7A4A00'],
+  dark:['闇','やみ','#5A3A96','#E6DDF4','#5A3A96','#fff']};
 const ELM=[
   'water',   // 1 モニュ     みずの からだ
   'wood',    // 2 チロック   あたまの め
@@ -107,9 +112,10 @@ const ELM=[
   'light',   // 24 セラディア サンライズ
   'dark',    // 25 アストルス じげんの はざま
   'light'];  // 26 オルジア  ひかりの かみさま
-const ELS={fire:'wood',wood:'thunder',thunder:'water',water:'fire',light:'dark',dark:'light'};
-const ELX={strong:1.5,weak:0.75};   // ばつぐん / いまひとつ の ダメージばいりつ
+const ELS={fire:['wood'],wood:['water'],water:['fire'],thunder:['water'],light:['dark'],dark:['light']};
+const ELX={strong:1.5,weak:0.7};   // ばつぐん / いまひとつ の ダメージばいりつ
 // こうげきがわ a が ぼうぎょがわ d に あたえる ばいりつ
-const elMul=(a,d)=>ELS[a]===d?ELX.strong:ELS[d]===a?ELX.weak:1;
-const elWeak=k=>Object.keys(ELS).filter(x=>ELS[x]===k);          // にがてな ぞくせい
-const elTag=(i,big)=>{const e=EL[ELM[i]];return '<span class="elt'+(big?' big':'')+'" style="background:'+e[2]+'" title="'+e[1]+'ぞくせい">'+e[0]+'</span>'};
+const elMul=(a,d)=>ELS[a].includes(d)?ELX.strong:ELS[d].includes(a)?ELX.weak:1;
+const elWeak=k=>Object.keys(ELS).filter(x=>ELS[x].includes(k));          // にがてな ぞくせい
+const elBadge=(k,big)=>{const e=EL[k];return '<span class="elt'+(big?' big':'')+'" style="background:'+e[4]+';color:'+e[5]+'" title="'+e[1]+'ぞくせい">'+e[0]+'</span>'};
+const elTag=(i,big)=>elBadge(ELM[i],big);

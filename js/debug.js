@@ -112,7 +112,7 @@
 
       <section><h4>ミッション・おかね</h4>
         <div class="r"><button data-d="misDone">きょうの ミッションを ぜんぶ たっせい</button><button data-d="misNew">ミッションを ひきなおす</button></div>
-        <div class="r"><button data-d="money">コイン・たまご・pt +100</button><button data-d="unlock">オルジアの じょうけんを みたす</button></div>
+        <div class="r"><button data-d="money">コイン・たまご・pt +100</button><button data-d="witems">わざアイテム +3</button><button data-d="redraw">あいぼうの わざを ひきなおす</button><button data-d="unlock">オルジアの じょうけんを みたす</button></div>
       </section>
 
       <section><h4>データ</h4>
@@ -143,6 +143,8 @@
     about() { close(); showAbout(); return false; },
     misDone() { ensureDaily(); S.daily.ms.forEach(mi => { const m = MPOOL[mi]; if (m.k === 'chars') { const cs = CH.hira.slice(0, m.n); cs.forEach(c => { if (!S.daily.prog.chars.includes(c)) S.daily.prog.chars.push(c); }); } else S.daily.prog[m.k] = Math.max(S.daily.prog[m.k] || 0, m.n); }); toast('ミッション たっせい！ きろくで うけとってね'); },
     misNew() { S.daily = null; ensureDaily(); toast('ミッションを ひきなおしたよ'); },
+    witems() { Object.keys(WITEMS).forEach(k => S.items[k] = (S.items[k] || 0) + 3); toast('わざアイテム +3 ずつ'); },
+    redraw() { const m = ensureMv(S.p); m.eq = drawMoves(m.cand, m.el); m.eq.forEach(id => { if (!m.past.includes(id)) m.past.push(id); }); toast(N[S.p] + '：' + m.eq.map(id => MOVES[id].name).join(' / ')); },
     money() { ['coin', 'egg', 'pt'].forEach(k => S.wallet[k] = (S.wallet[k] || 0) + 100); toast('+100 ずつ'); },
     unlock() { for (let i = 0; i < 25; i++) S.owned.add(i); S.stats.hi95 = Math.max(S.stats.hi95, UNLOCK.hi95); S.stats.claims = Math.max(S.stats.claims, UNLOCK.claims); checkUnlock(); close(); refreshAll(); maybeAwake(); return false; },
     copy() { const t = $('#dJson'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('コピーしたよ'), () => { document.execCommand('copy'); toast('コピーしたよ'); }); return false; },
