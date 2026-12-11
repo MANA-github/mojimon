@@ -326,7 +326,7 @@ function pickEnemySkill(){const l=S.el,r=Math.random();if(l<5)return 0;if(l<10)r
 function renderSkills(){$('#skills').innerHTML=SK[S.p].map((n,k)=>{const ok=S.pl>=LVL[k],dis=!ok||(k&&S.pp[k]<=0);return '<button class="sk'+(ok?'':' lock')+'" data-sk="'+k+'" '+(dis?'disabled':'')+'><b>'+n+'</b><span>'+(ok?'いりょく ×'+SKP[k]+(k?'　のこり '+S.pp[k]:''):'Lv.'+LVL[k]+'で おぼえる')+'</span></button>'}).join('')}
 /* ⑨ がくしゅうバトル(ていかくりつ) */
 function maybeQuiz(){return new Promise(res=>{
-  if(Math.random()>=.15){res(1);return}
+  if(Math.random()>=.15&&!(window.DBG&&DBG.on&&DBG.flags.quiz)){res(1);return}   // DBG: クイズを かならず だす
   const keys=Object.keys(QZ),ch=(QZ[S.ch]&&Math.random()<.5)?S.ch:keys[Math.floor(Math.random()*keys.length)],ans=QZ[ch];
   const opts=[ans,ans+1,ans>1?ans-1:ans+2].sort(()=>Math.random()-.5),q=$('#quiz');
   q.hidden=false;q.innerHTML='<div class="qc"><div class="qh">がくしゅうチャンス！</div><div class="qq">「'+ch+'」は なんかく？</div>'+opts.map((o,k)=>'<button class="btn qb" data-a="'+o+'">'+'①②③'[k]+' '+o+'かく</button>').join('')+'<div class="qr" id="qr"></div></div>';
@@ -340,7 +340,8 @@ function maybeQuiz(){return new Promise(res=>{
 /* ⑪⑫⑭⑮ こうげき(自分=右上へ / 敵=左下へ とびだす) + とくせい */
 async function attack(side,k,bonus){
   const pl=side==='p',iA=pl?S.p:S.e,iF=pl?S.e:S.p,lvA=pl?S.pl:S.el,aA=AB[iA],aF=AB[iF],A=$(pl?'#pm':'#em'),F=$(pl?'#em':'#pm'),ar=arena(),L=$('#afx'),nm=N[iA];
-  const r=Math.random(),missP=.05+(aF==='dodge'?.15:0),critP=.10+(aA==='crit'?.15:0),kind=r<missP?'miss':r<missP+critP?'crit':'hit';
+  const r=Math.random(),missP=.05+(aF==='dodge'?.15:0),critP=.10+(aA==='crit'?.15:0);let kind=r<missP?'miss':r<missP+critP?'crit':'hit';
+  if(window.DBG&&DBG.on)kind=DBG.kind(pl,kind);   // DBG: ミスなし など
   say(nm+'の '+SK[iA][k]+'！');A.classList.add(pl?'lunge-p':'lunge-e');await W(270);
   const[x,y]=ctr(F);
   if(kind==='miss'){Snd.sfx('miss');F.classList.add(pl?'dodge-e':'dodge-p');fx.dmg(L,x,y-30,'ミス！','miss');A.classList.add('tilt');say('ミス！ こうげきが あたらなかった…')}
@@ -348,6 +349,7 @@ async function attack(side,k,bonus){
     const em=elMul(ELM[iA],ELM[iF]);   // ぞくせいの あいしょう
     let atk=atOf(iA,lvA)*(pl?S.pw:1)*SKP[k]*(bonus||1)*(aA==='atk'?1.1:1)*em;
     let d=Math.max(3,Math.round(atk*(0.8+Math.random()*0.4)));if(kind==='crit')d=Math.round(d*1.8);if(aF==='guard')d=Math.max(2,Math.round(d*.8));
+    if(window.DBG&&DBG.on)d=DBG.dmg(pl,d);   // DBG: いちげき / むてき
     fx.shock(L,x,y,pl?'#FFB347':'#B58CE8');fx.kira(L,x,y,6+k*4);if(k)fx.shock(L,x,y,k>1?'#FF5A4F':'#FFD54A');
     if(kind==='crit'){Snd.sfx('crit');fx.flash(L,'#FFF3B0');fx.shake(ar);fx.shock(L,x,y,'#FF5A4F');fx.el(L,'ctext',null,null,'クリティカル！',1200)}else Snd.sfx('hit');
     F.classList.add(pl?'hit-e':'hit-p');fx.dmg(L,x,y-30,d+'!',(pl?'':'foe ')+(kind==='crit'?'crit':''));
