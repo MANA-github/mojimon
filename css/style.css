@@ -348,3 +348,18 @@ body.noshake .shk,body.noshake .hit-e,body.noshake .hit-p{animation:none!importa
 .lvsk{position:relative;margin-top:10px;background:#fff;border:4px solid #8E5BC9;border-radius:18px;padding:8px 20px;font-weight:900;font-size:15px;line-height:1.5;box-shadow:0 4px 0 rgba(0,0,0,.15);animation:pop .6s cubic-bezier(.2,1.5,.4,1) 1.6s both}.lvsk b{font-size:22px;color:#8E5BC9}
 .lvfull .btn{position:relative;margin-top:14px;width:60%;animation:rise .5s 2s both}
 .power .pwt{font-size:28px;white-space:nowrap;letter-spacing:0}
+/* ===== ぞくせい ===== */
+.elt{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;font-weight:900;line-height:1;margin-right:5px;vertical-align:-3px;box-shadow:0 0 0 2px #fff;flex:none}
+.elt.big{width:26px;height:26px;font-size:15px;vertical-align:-5px}
+.badge .elt{vertical-align:-4px}
+.c{position:relative}.c .elt{position:absolute;top:2px;left:2px;width:17px;height:17px;font-size:10px;margin:0}
+.pin .elt{position:absolute;right:-6px;top:-6px;margin:0}
+.sheet .sel{border-radius:12px;padding:7px 12px;font-size:12px;font-weight:700;line-height:1.6}
+.sheet .sel b{display:block;font-size:14px;background:none;padding:0;margin:0;border-radius:0}
+.elc{margin:0 0 10px;background:#fff;border-radius:16px;padding:8px 12px;box-shadow:0 2px 0 rgba(0,0,0,.08);font-weight:700;font-size:12px}
+.elc summary{font-weight:900;font-size:14px;color:var(--brown);cursor:pointer}
+.elr{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px}
+.elr .elt{width:28px;height:28px;font-size:15px;margin:0}.elr i{font-style:normal;color:#8a7a62;font-size:11px}
+.elc p{margin:8px 0 2px;text-align:center;color:#8a7a62}
+.fx.eltx{font-weight:900;font-size:22px;color:#fff;-webkit-text-stroke:6px #D6453D;paint-order:stroke fill;transform:translate(-50%,-50%);white-space:nowrap;z-index:17;animation:dmgup 1.15s ease-out forwards}
+.fx.eltx.dn{-webkit-text-stroke-color:#7a8a99;font-size:18px}

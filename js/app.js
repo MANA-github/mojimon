@@ -84,7 +84,7 @@ const fx={
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 function go(n){if(S.busy&&!S.leave&&n!=='battle'&&$('#battle').classList.contains('on')){toast('バトルちゅうだよ！');return}
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===n));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));({home:home,dex:dex,log:renderLog,settings:renderSettings,enemy:map}[n]||(()=>{}))();if(n!=='battle')maybeAwake()}
-function badge(i){const t=T[ti(i)];return '<b style="background:'+t[1]+'">'+t[0]+' '+star(i)+'</b>Lv.'+lvOf(i)}
+function badge(i){const t=T[ti(i)];return elTag(i)+'<b style="background:'+t[1]+'">'+t[0]+' '+star(i)+'</b>Lv.'+lvOf(i)}
 function home(){ensureDaily();const i=S.p,t=T[ti(i)],l=lvOf(i);$('#himg').src=IMG[i];$('#hs').style.background=t[2];$('#hn').textContent=N[i];$('#hb').innerHTML=badge(i);
   $('#hhp').style.width=hpOf(i,l)/hpOf(MAXI,LVMAX)*100+'%';$('#hat').style.width=atOf(i,l)/atOf(MAXI,LVMAX)*100+'%';
   $('#hxp').style.width=(l>=LVMAX?100:xpOf(i)/need(l)*100)+'%';$('#hxl').textContent='Lv.'+l;$('#hxt').textContent=l>=LVMAX?'MAX':xpOf(i)+' / '+need(l)+' EXP';
@@ -201,7 +201,7 @@ $('#hatch').onclick=()=>{
 function showBirth(ev,nw){
   const i=ev.i,b=$('#birth');bt.forEach(clearTimeout);bt=[];
   $('#bchar').textContent=ev.ch;$('#bimg').src=IMG[i];$('#bsil').src=IMG[i];
-  $('#bst').textContent=scoreStars(ev.score);$('#bn').textContent=N[i];$('#bs').textContent='スコア：'+ev.score;
+  $('#bst').textContent=scoreStars(ev.score);$('#bn').textContent=N[i];$('#bs').innerHTML=elTag(i,true)+EL[ELM[i]][0]+'ぞくせい　スコア：'+ev.score;
   $('#bmsg').innerHTML=nw?N[i]+' が<br>なかまに なった！':N[i]+'は もう なかまだよ！';
   $('#tip').innerHTML='<h4>このもじの ポイント <big>「'+ev.ch+'」</big></h4><ul>'+(TIPS[ev.ch]||[]).map(t=>'<li>'+t+'</li>').join('')+'</ul>';
   $('#bparts').innerHTML=Array.from({length:18},(_,k)=>{const a=k/18*6.283+Math.random()*.3,r=80+Math.random()*70;return '<i class="bp" style="--dx:'+Math.round(Math.cos(a)*r)+'px;--dy:'+Math.round(Math.sin(a)*r)+'px;animation-delay:'+(.85+Math.random()*.25)+'s"></i>'}).join('');
@@ -217,7 +217,14 @@ $('#bclose').onclick=()=>{closeBirth();$('#hatch').focus()};
 $('#bdex').onclick=()=>{closeBirth();go('dex')};
 
 /* ================= ずかん ================= */
-function dex(){$('#dc').textContent=S.owned.size+' / '+N.length;let h='';T.forEach((t,k)=>{h+='<div class="tier" style="background:'+t[2]+'"><div class="th" style="background:'+t[1]+'"><span>'+t[0]+' '+'★'.repeat(Math.min(5,k+1))+'</span><span>'+t[3]+'</span></div><div class="g">';for(let i=k*5;i<Math.min(k*5+5,N.length);i++){const o=S.owned.has(i);h+='<button class="c'+(o?'':' lock')+'" data-i="'+i+'" style="background:#ffffffb0" aria-label="'+(i+1)+' '+(o?N[i]:'まだ であっていない')+'"><img src="'+IMG[i]+'" alt="">'+(i+1)+'</button>'}h+='</div></div>'});$('#dl').innerHTML=h}
+/* ぞくせいの あいしょう表（ずかんの いちばん うえ） */
+function elChart(){
+  const c=k=>'<span class="elt" style="background:'+EL[k][2]+'">'+EL[k][0]+'</span>';
+  return '<details class="elc"><summary>ぞくせいの あいしょう</summary>'
+   +'<div class="elr">'+['fire','wood','thunder','water','fire'].map(c).join('<i>▶</i>')+'</div>'
+   +'<div class="elr">'+c('light')+'<i>◀▶</i>'+c('dark')+'</div>'
+   +'<p>▶の さきの あいてに つよい！ ダメージ '+ELX.strong+'ばい（ぎゃくだと '+ELX.weak+'ばい）</p></details>'}
+function dex(){$('#dc').textContent=S.owned.size+' / '+N.length;let h=elChart();T.forEach((t,k)=>{h+='<div class="tier" style="background:'+t[2]+'"><div class="th" style="background:'+t[1]+'"><span>'+t[0]+' '+'★'.repeat(Math.min(5,k+1))+'</span><span>'+t[3]+'</span></div><div class="g">';for(let i=k*5;i<Math.min(k*5+5,N.length);i++){const o=S.owned.has(i);h+='<button class="c'+(o?'':' lock')+'" data-i="'+i+'" style="background:#ffffffb0" aria-label="'+(i+1)+' '+(o?N[i]:'まだ であっていない')+'"><img src="'+IMG[i]+'" alt="">'+(o?elTag(i):'')+(i+1)+'</button>'}h+='</div></div>'});$('#dl').innerHTML=h}
 function sheet(i){
   const o=S.owned.has(i),t=T[ti(i)],d=DEX[i],ab=AB_T[AB[i]],lv=lvOf(i),s=$('#sheet');s.classList.add('on');
   let h='<button class="sx" id="sx" aria-label="とじる">×</button>'
@@ -226,6 +233,7 @@ function sheet(i){
     h+='<div class="sst"><span>HP<b>'+hpOf(i,lv)+'</b></span><span>こうげき<b>'+atOf(i,lv)+'</b></span><span>ランク<b style="font-size:14px;color:'+t[1]+'">'+t[0]+'</b></span></div>'
      +'<div class="xpbox sxp"><div class="xpl"><b>Lv.'+lv+'</b><span>'+(lv>=LVMAX?'MAX':xpOf(i)+' / '+need(lv)+' EXP')+'</span></div><div class="bar"><i style="width:'+(lv>=LVMAX?100:xpOf(i)/need(lv)*100)+'%;background:#3E8BD0"></i></div></div>'
      +'<p class="sdesc">'+d[0]+'</p>'
+     +(()=>{const k=ELM[i],e=EL[k],nm=x=>EL[x][0]+'（'+EL[x][1]+'）',mutual=ELS[ELS[k]]===k;return '<div class="sel" style="background:'+e[3]+'"><b style="color:'+e[2]+'">'+e[0]+'ぞくせい（'+e[1]+'）</b>'+(mutual?nm(ELS[k])+'と おたがいに つよい！（あたえる ダメージも うける ダメージも '+ELX.strong+'ばい）':'とくい：'+nm(ELS[k])+'　にがて：'+elWeak(k).map(nm).join('・'))+'</div>'})()
      +'<div class="sab"><b>とくせい「'+ab[0]+'」</b>'+ab[1]+'</div>'
      +'<div class="ssk"><b>おぼえる わざ</b>'+SK[i].map((n,k)=>'<span class="'+(lv>=LVL[k]?'on':'')+'">Lv.'+LVL[k]+' '+n+(k?' ×'+SKP[k]:'')+'</span>').join('')+'</div>';
   }else if(i===25){
@@ -274,7 +282,7 @@ const E=[[1,76,300],[6,236,310],[11,118,196],[16,248,158],[21,170,84]];
 function map(){const m=$('#map');m.querySelectorAll('.pin').forEach(p=>p.remove());
   const list=E.concat(S.secret.unlocked?[[25,185,236,true]]:[]);
   list.forEach(e=>{const b=document.createElement('button');b.className='pin'+(e[3]?' boss':'');b.style.left=e[1]+'px';b.style.top=e[2]+'px';b.setAttribute('aria-label',(e[3]?'うらボス ':'')+N[e[0]]+'とたたかう');
-    b.innerHTML='<img src="'+IMG[e[0]]+'" alt=""><em>'+(e[3]?'うらボス':'Lv.'+enemyLv(e[0]))+'</em>';b.onclick=()=>fight(e[0]);m.appendChild(b)})}
+    b.innerHTML='<img src="'+IMG[e[0]]+'" alt="">'+elTag(e[0])+'<em>'+(e[3]?'うらボス':'Lv.'+enemyLv(e[0]))+'</em>';b.onclick=()=>fight(e[0]);m.appendChild(b)})}
 
 /* ================= バトル ================= */
 const say=t=>$('#msg').textContent=t;
@@ -306,11 +314,12 @@ async function powerBanner(){
 async function fight(e){
   S.e=e;S.el=enemyLv(e);S.pl=lvOf(S.p);S.pmax=hpOf(S.p,S.pl);S.emax=hpOf(e,S.el);S.php=S.pmax;S.ehp=S.emax;S.pw=powerOf(S.lastScore);S.pp=[0,USES[1],USES[2]];S.rv={p:false,e:false};
   S.busy=true;S.done=false;resetBattle();
-  $('#eimg').src=IMG[e];$('#pimg').src=IMG[S.p];$('#en').textContent=N[e];$('#el').textContent='Lv.'+S.el;$('#pn').textContent=N[S.p];$('#pl').textContent='Lv.'+S.pl;upd();say('');
+  $('#eimg').src=IMG[e];$('#pimg').src=IMG[S.p];$('#en').innerHTML=elTag(e)+N[e];$('#el').textContent='Lv.'+S.el;$('#pn').innerHTML=elTag(S.p)+N[S.p];$('#pl').textContent='Lv.'+S.pl;upd();say('');
   go('battle');$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='enemy'));
   await intro(e);
   if(S.pw>1)await powerBanner();
-  say(N[e]+'が あらわれた！ '+(S.pw>1?'':S.lastScore==null?'もじを かくと ことばパワーが もらえるよ！':'ことばパワーは 70てんいじょうで はつどう！'));S.busy=false;
+  const m=elMul(ELM[S.p],ELM[e]),mh=m>1&&elMul(ELM[e],ELM[S.p])>1?EL[ELM[e]][0]+'ぞくせいとは おたがいに じゃくてん！ きをつけて！ ':m>1?EL[ELM[e]][0]+'ぞくせいには つよいぞ！ ':m<1?EL[ELM[e]][0]+'ぞくせいは ちょっと にがて… ':'';
+  say(N[e]+'が あらわれた！ '+mh+(S.pw>1?'':S.lastScore==null?'もじを かくと ことばパワーが もらえるよ！':'ことばパワーは 70てんいじょうで はつどう！'));S.busy=false;
 }
 /* ⑥⑧ とくせい・わざ */
 function pickEnemySkill(){const l=S.el,r=Math.random();if(l<5)return 0;if(l<10)return r<.7?0:1;return r<.5?0:r<.8?1:2}
@@ -336,7 +345,8 @@ async function attack(side,k,bonus){
   const[x,y]=ctr(F);
   if(kind==='miss'){Snd.sfx('miss');F.classList.add(pl?'dodge-e':'dodge-p');fx.dmg(L,x,y-30,'ミス！','miss');A.classList.add('tilt');say('ミス！ こうげきが あたらなかった…')}
   else{
-    let atk=atOf(iA,lvA)*(pl?S.pw:1)*SKP[k]*(bonus||1)*(aA==='atk'?1.1:1);
+    const em=elMul(ELM[iA],ELM[iF]);   // ぞくせいの あいしょう
+    let atk=atOf(iA,lvA)*(pl?S.pw:1)*SKP[k]*(bonus||1)*(aA==='atk'?1.1:1)*em;
     let d=Math.max(3,Math.round(atk*(0.8+Math.random()*0.4)));if(kind==='crit')d=Math.round(d*1.8);if(aF==='guard')d=Math.max(2,Math.round(d*.8));
     fx.shock(L,x,y,pl?'#FFB347':'#B58CE8');fx.kira(L,x,y,6+k*4);if(k)fx.shock(L,x,y,k>1?'#FF5A4F':'#FFD54A');
     if(kind==='crit'){Snd.sfx('crit');fx.flash(L,'#FFF3B0');fx.shake(ar);fx.shock(L,x,y,'#FF5A4F');fx.el(L,'ctext',null,null,'クリティカル！',1200)}else Snd.sfx('hit');
@@ -344,7 +354,8 @@ async function attack(side,k,bonus){
     if(pl)S.ehp=Math.max(0,S.ehp-d);else S.php=Math.max(0,S.php-d);
     let rev=false;const dead=pl?S.ehp<=0:S.php<=0,key=pl?'e':'p';
     if(dead&&aF==='revive'&&!S.rv[key]){S.rv[key]=true;rev=true;if(pl)S.ehp=Math.ceil(S.emax*.5);else S.php=Math.ceil(S.pmax*.5)}
-    upd();say(nm+'の '+SK[iA][k]+'！ '+(kind==='crit'?'クリティカル！ ':'')+d+'ダメージ！');
+    if(em!==1)fx.el(L,'eltx '+(em>1?'up':'dn'),x,y-78,em>1?'じゃくてん！':'あまり きかない…',1200);
+    upd();say(nm+'の '+SK[iA][k]+'！ '+(kind==='crit'?'クリティカル！ ':'')+(em>1?'じゃくてんを ついた！ ':em<1?'あまり きいていない… ':'')+d+'ダメージ！');
     if(rev){await W(500);fx.dmg(L,x,y-30,'ふっかつ！','heal');fx.kira(L,x,y,12);say(N[iF]+'は ふっかつのひかりで ふっかつした！')}
   }
   await W(340);A.classList.remove(pl?'lunge-p':'lunge-e');await W(560);

@@ -73,3 +73,43 @@ const ti=i=>Math.floor(i/5),$=s=>document.querySelector(s),$$=s=>document.queryS
 const star=i=>'★'.repeat(Math.min(5,ti(i)+1));
 const scoreStars=s=>{const n=Math.min(5,1+Math.floor(s/24));return '★'.repeat(n)+'☆'.repeat(5-n)};   // 94点→★★★★☆
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ===== ぞくせい（火・水・雷・木・光・闇） =====
+   EL  : ぞくせいの データ [かんじ, よみ, いろ, うすいいろ]
+   ELM : モンスターごとの ぞくせい（No.1 から じゅんばん。N と おなじ ならび）
+   ELS : つよい あいて（火→木→雷→水→火 の まわりっこ ＋ 光と闇は おたがいに つよい） */
+const EL={fire:['火','ひ','#E8552E','#FCE0D6'],water:['水','みず','#2F86D6','#D8EAF8'],thunder:['雷','かみなり','#D9A400','#FBF0C4'],
+  wood:['木','き','#3E9A4C','#DCEFD8'],light:['光','ひかり','#E2A91B','#FFF6D6'],dark:['闇','やみ','#6B4BA8','#E6DDF4']};
+const ELM=[
+  'water',   // 1 モニュ     みずの からだ
+  'wood',    // 2 チロック   あたまの め
+  'light',   // 3 ガミル     あさひの のきした
+  'wood',    // 4 ポルン     はっぱの しっぽ
+  'wood',    // 5 ガラド     どろ と はな
+  'thunder', // 6 ゼルガ     いなずまの もり
+  'water',   // 7 ドルガ     あわ・いけ
+  'thunder', // 8 リザーン   ストームウイング
+  'wood',    // 9 フェルア   めばえの カメ
+  'light',   // 10 ゴルドア  ひかる からだ
+  'fire',    // 11 ザルク    ほのおの しっぽ
+  'fire',    // 12 アルガイン メテオスマッシュ
+  'water',   // 13 バルゼア  みずの りゅう
+  'thunder', // 14 ネクロア  ぴりぴり でんき
+  'wood',    // 15 ヴォルド  くさの ちからもち
+  'dark',    // 16 ガンベル  つきの よる
+  'fire',    // 17 ゼルヴァ  ほのおの ふしちょう
+  'water',   // 18 グランザ  こおりの クマ
+  'thunder', // 19 ドレイクス いなずまの いき
+  'fire',    // 20 ベルガム  きつねび
+  'dark',    // 21 ガルディア ほしぞら・ブラックホールの そら
+  'dark',    // 22 メルザーク やみの まおう
+  'light',   // 23 レヴィオス ひかりの きし
+  'light',   // 24 セラディア サンライズ
+  'dark',    // 25 アストルス じげんの はざま
+  'light'];  // 26 オルジア  ひかりの かみさま
+const ELS={fire:'wood',wood:'thunder',thunder:'water',water:'fire',light:'dark',dark:'light'};
+const ELX={strong:1.5,weak:0.75};   // ばつぐん / いまひとつ の ダメージばいりつ
+// こうげきがわ a が ぼうぎょがわ d に あたえる ばいりつ
+const elMul=(a,d)=>ELS[a]===d?ELX.strong:ELS[d]===a?ELX.weak:1;
+const elWeak=k=>Object.keys(ELS).filter(x=>ELS[x]===k);          // にがてな ぞくせい
+const elTag=(i,big)=>{const e=EL[ELM[i]];return '<span class="elt'+(big?' big':'')+'" style="background:'+e[2]+'" title="'+e[1]+'ぞくせい">'+e[0]+'</span>'};
