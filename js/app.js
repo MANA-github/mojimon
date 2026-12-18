@@ -89,13 +89,14 @@ function badge(i){const t=T[ti(i)];return elTag(i)+'<b style="background:'+t[1]+
 function home(){ensureDaily();const i=S.p,t=T[ti(i)],l=lvOf(i);$('#himg').src=IMG[i];$('#hs').style.background=t[2];$('#hn').textContent=N[i];$('#hb').innerHTML=badge(i);
   $('#hhp').style.width=hpOf(i,l)/hpOf(MAXI,LVMAX)*100+'%';$('#hat').style.width=atOf(i,l)/atOf(MAXI,LVMAX)*100+'%';
   $('#hxp').style.width=(l>=LVMAX?100:xpOf(i)/need(l)*100)+'%';$('#hxl').textContent='Lv.'+l;$('#hxt').textContent=l>=LVMAX?'MAX':xpOf(i)+' / '+need(l)+' EXP';
-  $('#cnt').textContent='あつめた '+S.owned.size+' / '+N.length;
+  $('#cnt').textContent='あつめた '+S.owned.size+' / '+N.length;if(!$('#elmini').firstChild)$('#elmini').innerHTML=elDiagram(false)+'<b>あいしょう</b>';
   const dn=S.daily.ms.filter(m=>mprog(MPOOL[m])>=MPOOL[m].n).length;$('#mbtn').textContent='ミッション '+dn+'/3';
   $('#wal').innerHTML='<span><i class="ic coin"></i>'+(S.wallet.coin||0)+'</span><span><i class="ic egg"></i>'+(S.wallet.egg||0)+'</span><span><i class="ic pt">★</i>'+(S.wallet.pt||0)+'</span>'}
 
 /* ================= ⑪ せってい・おと ================= */
-const Snd={c:null,t:null,i:0,ctx(){if(!this.c){const A=window.AudioContext||window.webkitAudioContext;if(A)try{this.c=new A()}catch(e){}}if(this.c&&this.c.state==='suspended')this.c.resume();return this.c},
- tone(f,d,ty,v,at){const c=this.ctx();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);o.type=ty||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.06,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)},
+const SND_VOL=3.5;   // おとの おおきさ（1＝もとの おおきさ。おおきく したいときは この かずを ふやす）
+const Snd={c:null,t:null,i:0,ctx(){if(!this.c){const A=window.AudioContext||window.webkitAudioContext;if(A)try{this.c=new A();const m=this.c.createGain(),k=this.c.createDynamicsCompressor();m.gain.value=SND_VOL;k.threshold.value=-10;k.knee.value=6;k.ratio.value=8;m.connect(k);k.connect(this.c.destination);this.m=m}catch(e){}}if(this.c&&this.c.state==='suspended')this.c.resume();return this.c},
+ tone(f,d,ty,v,at){const c=this.ctx();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);o.type=ty||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.06,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.m||c.destination);o.start(t);o.stop(t+d+.02)},
  sfx(n){if(!S.set.sfx)return;const T=(f,d,ty,v,a)=>this.tone(f,d,ty,v,a);const m={tap:()=>T(880,.08,'sine',.04),hit:()=>{T(180,.15,'sawtooth',.07);T(90,.2,'square',.04,.03)},crit:()=>{T(220,.12,'sawtooth',.09);T(660,.2,'square',.06,.06);T(990,.25,'triangle',.06,.12)},miss:()=>T(300,.2,'sine',.05),win:()=>[523,659,784,1047].forEach((f,k)=>T(f,.25,'triangle',.07,k*.12)),lose:()=>[392,330,262].forEach((f,k)=>T(f,.3,'sine',.06,k*.2)),lvup:()=>[523,659,784,988,1319].forEach((f,k)=>T(f,.22,'square',.04,k*.09)),born:()=>[1047,1319,1568,2093].forEach((f,k)=>T(f,.3,'sine',.05,k*.1)),power:()=>{T(330,.3,'sawtooth',.05);T(660,.4,'triangle',.06,.1)},quiz:()=>{T(784,.12,'sine',.05);T(988,.18,'sine',.05,.1)},ok:()=>{T(784,.1,'sine',.06);T(1175,.2,'sine',.06,.1)},ng:()=>T(200,.25,'square',.04)};try{(m[n]||(()=>{}))()}catch(e){}},
  bgm(on){clearInterval(this.t);this.t=null;if(!on)return;const sc=[523,587,659,784,880,784,659,587];this.t=setInterval(()=>{if(S.set.bgm)this.tone(sc[this.i++%sc.length]/2,.5,'sine',.02)},450)}};
 function applySet(){document.body.classList.toggle('short',!!S.set.short);document.body.classList.toggle('noshake',!S.set.shake);Snd.bgm(!!S.set.bgm)}
@@ -218,13 +219,27 @@ $('#bclose').onclick=()=>{closeBirth();$('#hatch').focus()};
 $('#bdex').onclick=()=>{closeBirth();go('dex')};
 
 /* ================= ずかん ================= */
+/* ぞくせいの あいしょう図（ホームの みぎうえ ／ ポップアップ ／ ずかん で きょうつう）
+   水→火→木→雷→水 の ぐるぐる（ひだりから とけいまわり）＋ 光⇔闇。マークは elBadge を そのまま つかう */
+const ELARC={water:'#1F6CB8',fire:'#C93A12',wood:'#2E7D3A',thunder:'#E2B300',light:'#E2A91B',dark:'#5A3A96'};
+let elUid=0;
+function elDiagram(big){
+  const u='ea'+(elUid++),R=36,ring=['water','fire','wood','thunder'],ang=[180,270,0,90],gap=big?26:30,
+    pt=a=>[50+R*Math.cos(a*Math.PI/180),50+R*Math.sin(a*Math.PI/180)],f=n=>n.toFixed(1),
+    mk=c=>'<marker id="'+u+c.slice(1)+'" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="'+c+'"/></marker>',
+    used=[...new Set(Object.values(ELARC))];
+  let svg='<svg class="elsv" viewBox="0 0 100 100" aria-hidden="true"><defs>'+used.map(mk).join('')+'</defs>';
+  ring.forEach((k,j)=>{const a=pt(ang[j]+gap),b=pt(ang[j]+90-gap),c=ELARC[k];
+    svg+='<path d="M'+f(a[0])+' '+f(a[1])+'A'+R+' '+R+' 0 0 1 '+f(b[0])+' '+f(b[1])+'" fill="none" stroke="'+c+'" stroke-width="'+(big?4:5)+'" stroke-linecap="round" marker-end="url(#'+u+c.slice(1)+')"/>'});
+  svg+='</svg>';
+  const pos=ring.map((k,j)=>{const p=pt(ang[j]);return '<span class="eln" style="left:'+f(p[0])+'%;top:'+f(p[1])+'%">'+elBadge(k)+'</span>'}).join('');
+  const ld='<div class="elld">'+elBadge('light')+'<svg viewBox="0 0 40 12" aria-hidden="true"><defs>'+mk(ELARC.light).replace('id="'+u,'id="'+u+'l')+mk(ELARC.dark).replace('id="'+u,'id="'+u+'d')+'</defs><line x1="7" y1="6" x2="33" y2="6" stroke="'+ELARC.dark+'" stroke-width="3" marker-start="url(#'+u+'l'+ELARC.light.slice(1)+')" marker-end="url(#'+u+'d'+ELARC.dark.slice(1)+')"/></svg>'+elBadge('dark')+'</div>';
+  return '<div class="eldg'+(big?' eldg-l':'')+'"><div class="elring">'+svg+pos+'</div>'+ld+'</div>'}
+const elNote=()=>'<p>やじるしの さきの あいてに つよい！ ダメージ '+ELX.strong+'ばい（ぎゃくだと '+ELX.weak+'ばい）<br>光と 闇は おたがいに つよい！<br>わざと モンスターの ぞくせいが おなじだと「属性一致」で '+STAB+'ばい！</p>';
+function showElPop(){$('#elpopb').innerHTML=elDiagram(true)+elNote();$('#elpop').hidden=false;$('#elpx').focus({preventScroll:true})}
 /* ぞくせいの あいしょう表（ずかんの いちばん うえ） */
 function elChart(){
-  const c=k=>elBadge(k);
-  return '<details class="elc"><summary>ぞくせいの あいしょう</summary>'
-   +'<div class="elr">'+['fire','wood','water','fire'].map(c).join('<i>▶</i>')+'</div>'
-   +'<div class="elr">'+c('thunder')+'<i>▶</i>'+c('water')+'<span class="sp2"></span>'+c('light')+'<i>◀▶</i>'+c('dark')+'</div>'
-   +'<p>▶の さきの あいてに つよい！ ダメージ '+ELX.strong+'ばい（ぎゃくだと '+ELX.weak+'ばい）<br>わざと モンスターの ぞくせいが おなじだと「属性一致」で '+STAB+'ばい！</p></details>'}
+  return '<details class="elc"><summary>ぞくせいの あいしょう</summary>'+elDiagram(true)+elNote()+'</details>'}
 function dex(){$('#dc').textContent=S.owned.size+' / '+N.length;let h=elChart();T.forEach((t,k)=>{h+='<div class="tier" style="background:'+t[2]+'"><div class="th" style="background:'+t[1]+'"><span>'+t[0]+' '+'★'.repeat(Math.min(5,k+1))+'</span><span>'+t[3]+'</span></div><div class="g">';for(let i=k*5;i<Math.min(k*5+5,N.length);i++){const o=S.owned.has(i);h+='<button class="c'+(o?'':' lock')+'" data-i="'+i+'" style="background:#ffffffb0" aria-label="'+(i+1)+' '+(o?N[i]:'まだ であっていない')+'"><img src="'+IMG[i]+'" alt="">'+(o?elTag(i):'')+(i+1)+'</button>'}h+='</div></div>'});$('#dl').innerHTML=h}
 function sheet(i){
   const o=S.owned.has(i),t=T[ti(i)],d=DEX[i],ab=AB_T[AB[i]],lv=lvOf(i),s=$('#sheet');s.classList.add('on');
@@ -422,7 +437,7 @@ $('#run').onclick=async()=>{
 
 /* ================= クリック処理 ================= */
 document.addEventListener('click',e=>{
-  if(e.target.closest('.btn,.back,.ib,.c,.pin,.tabs button,.sw'))Snd.sfx('tap');
+  if(e.target.closest('.btn,.back,.ib,.c,.pin,.tabs button,.sw,#elmini'))Snd.sfx('tap');
   const g=e.target.closest('[data-go]');if(g){if(g.dataset.lt)S.lt=g.dataset.lt;go(g.dataset.go);return}
   const c=e.target.closest('.c');if(c){sheet(+c.dataset.i);return}
   const lt=e.target.closest('#lseg [data-lt]');if(lt){S.lt=lt.dataset.lt;renderLog();return}
@@ -430,6 +445,8 @@ document.addEventListener('click',e=>{
   const sw=e.target.closest('[data-set]');if(sw){const k=sw.dataset.set;S.set[k]=!S.set[k];save();applySet();renderSettings();return}
   if(e.target.id==='aboutb'||e.target.id==='aboutb2'){showAbout();return}
   if(e.target.id==='abgo'){closeAbout();return}
+  if(e.target.closest('#elmini')){showElPop();return}
+  if(e.target.id==='elpx'||e.target.id==='elpop'){$('#elpop').hidden=true;return}
   if(e.target.id==='awgo'){$('#awake').hidden=true;go('enemy');return}
   if(e.target.id==='rst1'){if(e.target.dataset.s){resetAll();renderSettings();home();toast('データを けしたよ');showAbout()}else{e.target.dataset.s=1;e.target.textContent='ほんとうに けす？'}return}
   if(e.target.id==='clr'){if(e.target.dataset.s){S.hist=[];save();renderLog()}else{e.target.dataset.s=1;e.target.textContent='ほんとうに けす？ もういちど おしてね'}}

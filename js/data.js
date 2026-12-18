@@ -77,7 +77,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* ===== ぞくせい（火・水・雷・木・光・闇） =====
    EL  : ぞくせいの データ（ならびは したの EL の コメント）
    ELM : モンスターごとの ぞくせい（No.1 から じゅんばん。N と おなじ ならび）
-   ELS : つよい あいての リスト（火→木 / 木→水 / 水→火 / 雷→水 / 光→闇 / 闇→光） */
+   ELS : つよい あいての リスト（水→火 / 火→木 / 木→雷 / 雷→水 の ぐるぐる ＋ 光⇔闇） */
 const EL={   // [かんじ, よみ, もじいろ(こい), うすいいろ(はいけい), マークのいろ, マークのもじいろ]
   fire:['火','ひ','#A82E0B','#FCE0D6','#C93A12','#fff'],
   water:['水','みず','#185A9C','#D8EAF8','#1F6CB8','#fff'],
@@ -112,7 +112,7 @@ const ELM=[
   'light',   // 24 セラディア サンライズ
   'dark',    // 25 アストルス じげんの はざま
   'light'];  // 26 オルジア  ひかりの かみさま
-const ELS={fire:['wood'],wood:['water'],water:['fire'],thunder:['water'],light:['dark'],dark:['light']};
+const ELS={water:['fire'],fire:['wood'],wood:['thunder'],thunder:['water'],light:['dark'],dark:['light']};
 const ELX={strong:1.5,weak:0.7};   // ばつぐん / いまひとつ の ダメージばいりつ
 // こうげきがわ a が ぼうぎょがわ d に あたえる ばいりつ
 const elMul=(a,d)=>ELS[a].includes(d)?ELX.strong:ELS[d].includes(a)?ELX.weak:1;

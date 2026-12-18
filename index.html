@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>もじもんず プロトタイプ</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261218b">
 </head>
 <body>
 <div class="phone">
 
 <section id="home" class="scr on">
   <div class="hd"><div class="logo">もじもんず</div><div class="chip" id="cnt"></div><button class="ib" data-go="settings" aria-label="せってい">⚙</button><button class="ib" id="aboutb" aria-label="あそびかた">？</button></div>
+  <button class="elmini" id="elmini" aria-label="ぞくせいの あいしょうを みる"></button>
   <div class="stage" id="hs"><img id="himg" alt=""></div>
   <div class="nm" id="hn"></div><div class="badge" id="hb"></div>
   <div class="bars"><div class="br">HP<div class="bar"><i id="hhp" style="background:#4E9A5B"></i></div></div><div class="br">こうげき<div class="bar"><i id="hat" style="background:#E8772E"></i></div></div></div><div class="xpbox hx"><div class="xpl"><b id="hxl">Lv.1</b><span id="hxt"></span></div><div class="bar"><i id="hxp" style="background:#3E8BD0"></i></div></div>
@@ -139,6 +140,9 @@
   <div class="aws">うらボス「オルジア」が ぼうけんの マップに あらわれたよ！<br>たおして なかまに しよう！</div>
   <button class="btn gold" id="awgo">ぼうけんへ！</button>
 </div>
+<div class="elpop" id="elpop" role="dialog" aria-modal="true" aria-label="ぞくせいの あいしょう" hidden>
+  <div class="elpc"><button class="sx" id="elpx" aria-label="とじる">×</button><div class="elpt">ぞくせいの あいしょう</div><div id="elpopb"></div></div>
+</div>
 <div class="power" id="power" hidden></div>
 <div class="lvfull" id="lvfull" hidden></div>
 <div class="intro" id="intro" aria-live="assertive"></div>
@@ -146,11 +150,11 @@
 </div>
 
 <!-- 読み込み順を変えないでください（データ → わざ → 文字の評価 → ゲーム本体） -->
-<script src="js/data.js"></script>
-<script src="js/moves.js"></script>
-<script src="js/evaluate.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=20261218b"></script>
+<script src="js/moves.js?v=20261218b"></script>
+<script src="js/evaluate.js?v=20261218b"></script>
+<script src="js/app.js?v=20261218b"></script>
 <!-- デバッグモード（開発用）。本番で外すときは この1行を けすだけ -->
-<script src="js/debug.js"></script>
+<script src="js/debug.js?v=20261218b"></script>
 </body>
 </html>
